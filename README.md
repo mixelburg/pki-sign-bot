@@ -153,5 +153,3 @@ Restart=always
 ## License
 
 MIT — see `LICENSE`.
-
-<!-- deploy probe 2026-12-02T15:00:30Z -->
