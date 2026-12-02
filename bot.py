@@ -72,6 +72,12 @@ def load_env(path: Path) -> dict:
                 continue
             k, v = line.split("=", 1)
             cfg[k.strip()] = v.strip()
+    # env wins: containers get secrets from the panel, the file stays for local runs
+    for k in ("BOT_TOKEN", "ALLOWED_USER_IDS", "PKCS11_LIB", "PKCS11_TOKEN",
+              "PKCS11_KEY_LABEL", "PKCS11_CERT_LABEL", "SIGNER_CERT",
+              "CHAIN_PEM", "TRUST_PEM", "TSA_URL"):
+        if os.environ.get(k):
+            cfg[k] = os.environ[k]
     return cfg
 
 
