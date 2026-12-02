@@ -1,0 +1,24 @@
+# secrets and runtime state — never commit
+bot.env
+*.env
+!*.env.example
+*.pem
+*.key
+*.crt
+*.der
+*.p12
+*.pfx
+softhsm2.conf
+tokens/
+
+# runtime
+incoming/
+signed/
+audit.log
+offset.json
+*.pdf
+!docs/*.pdf
+__pycache__/
+*.pyc
+venv/
+.venv/
