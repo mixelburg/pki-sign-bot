@@ -1,4 +1,5 @@
 pyHanko==0.37.0
 pyhanko-certvalidator==0.32.1
+python-pkcs11==0.10.0
 cryptography>=50.0
 requests>=2.31
