@@ -100,7 +100,10 @@ Verify with `openssl x509 -in signer.crt -noout -pubkey` against `sigpub.pem`.
 
 ## Configuration
 
-`bot.env` next to `bot.py`, `chmod 600`. See `.env.example`.
+Environment variables, or `bot.env` next to `bot.py` (`chmod 600`). See
+`.env.example`. **Environment wins over the file** — that is how the same
+`bot.py` runs under a container orchestrator (secrets injected by the panel)
+and from a shell (file present).
 
 | Key | Meaning |
 |---|---|
@@ -130,14 +133,38 @@ python bot.py                                  # Telegram polling
 python bot.py --selftest in.pdf out.pdf <PIN>  # sign without Telegram
 ```
 
-Under systemd:
+### Container
 
-```ini
-[Service]
-WorkingDirectory=/opt/pki-sign-bot
-ExecStart=/opt/pki-sign-bot/venv/bin/python bot.py
-Restart=always
+The image carries `softhsm2`, `opensc`, `openssl` and `poppler-utils`; the token
+directory is pinned by `/etc/softhsm2.conf` (`SOFTHSM2_CONF`), so nothing depends
+on `$HOME`. Everything mutable lives under `/app/state`, which the image symlinks
+to `incoming/`, `signed/`, `audit.log` and `offset.json` — one mount, no code
+changes.
+
+Three bind mounts are expected:
+
+| host | container | contents |
+|---|---|---|
+| `/opt/pki-sign-bot/certs` | `/app/certs` (ro) | leaf, chain, trust roots |
+| `/opt/pki-sign-bot/tokens` | `/var/lib/softhsm/tokens` | SoftHSM token store |
+| `/opt/pki-sign-bot/state` | `/app/state` | incoming, signed, audit, offset |
+
+```bash
+docker build -t pki-sign-bot .
+docker run -d --name pki-sign-bot --restart unless-stopped \
+  --env-file bot.env \
+  -v /opt/pki-sign-bot/certs:/app/certs:ro \
+  -v /opt/pki-sign-bot/tokens:/var/lib/softhsm/tokens \
+  -v /opt/pki-sign-bot/state:/app/state \
+  pki-sign-bot
 ```
+
+Deployed on Dokploy (`buildType: dockerfile`, custom git, build path `/`):
+pushes to `main` are built by the panel. The panel supplies the environment
+(`application.saveEnvironment`), the mounts above come from `mounts.create`.
+
+Note the state directory must be owned by the container user (uid 10001), and
+SoftHSM needs write access to its token store, not just read.
 
 ## Commands
 
